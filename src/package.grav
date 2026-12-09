@@ -2,9 +2,9 @@
 // (apogee-package): sockets:serve, the WebSockets (Pusher protocol) server for
 // broadcasting, with the app's broadcasting credentials.
 import "std"
-import "apogee-config"
-import "apogee-package"
-import "apogee-console"
+import { Config, Env } from "apogee-config"
+import { ApogeePackage } from "apogee-package"
+import { ConsoleCommand } from "apogee-console"
 import "sockets.grav"
 
 namespace apogee {

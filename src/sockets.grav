@@ -216,7 +216,7 @@ namespace apogee {
             let names = new Array<string>();
             if (j.has("channels") && j.get("channels").isArray()) { for (c in j.get("channels").asArray()) { names.push(c.asString()); } }
             if (j.has("channel")) { names.push(j.get("channel").asString()); }
-            if (names.size() == 0) { return "an event needs channels"; }
+            if (names.isEmpty()) { return "an event needs channels"; }
             if (names.size() > 100) { return "at most 100 channels per event"; }
             let data = j.has("data") ? (j.get("data").isString() ? j.get("data").asString() : j.get("data").toJson()) : "{}";
             self.trigger(app.id, names, j.get("name").asString(), data, j.has("socket_id") ? j.get("socket_id").asString() : "");
@@ -229,7 +229,7 @@ namespace apogee {
             let list = Json.object();
             self.lockFor(app.id).lock();
             for ((name, ch) in self.channels.get(app.id)) {
-                if (ch.subscribers.size() == 0 || !Str.startsWith(name, prefix)) { continue; }
+                if (ch.subscribers.isEmpty() || !Str.startsWith(name, prefix)) { continue; }
                 let info = Json.object();
                 if (withUsers && ch.isPresence()) { info.set("user_count", ch.members.size() as long); }
                 list.set(name, info);
@@ -310,7 +310,7 @@ namespace apogee {
         // ── WebSockets ─────────────────────────────────────────────────────────
         private fn onUpgrade(req: HttpRequest, conn: TcpStream) {
             let origin = req.header("Origin");
-            if (self.config.allowedOrigins.size() > 0 && origin != "" && !self.config.allowedOrigins.contains(origin)) {
+            if (!self.config.allowedOrigins.isEmpty() && origin != "" && !self.config.allowedOrigins.contains(origin)) {
                 conn.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                 conn.close();
                 return;
@@ -481,7 +481,7 @@ namespace apogee {
                         }
                     }
                 }
-                if (ch.subscribers.size() == 0) { all.remove(name); }
+                if (ch.subscribers.isEmpty()) { all.remove(name); }
             }
             c.channels.remove(name);
             self.lockFor(c.app.id).unlock();
