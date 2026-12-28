@@ -211,6 +211,42 @@ test "the HTTP API: channel queries and refused requests" {
     s.stop()
 }
 
+test "over TLS: events from many threads while every client reads" {
+    let ctx = TlsContext.selfSigned("127.0.0.1")
+    let s = new SocketsServer(new SocketsConfig(new SocketsApp("app-id", KEY, SECRET))).startTls("127.0.0.1", 0, ctx)
+    try {
+        let got = new AtomicInt(0)
+        let ready = new AtomicInt(0)
+        let threads = new Array<Thread>()
+        for (n in 0..4) {
+            threads.push(Thread.spawn(fn() {
+                let ws = WebSocket.connect("wss://127.0.0.1:${s.port()}/app/${KEY}", 5000, TlsContext.insecureClient())
+                socketIdOf(ws)
+                subscribe(ws, "orders")
+                ready.increment()
+                // (pings go out while events come in: both directions of one session at once)
+                let pinger = Thread.spawn(fn() { for (i in 0..50) { send(ws, "pusher:ping", Json.object()) } })
+                let events = 0
+                let pongs = 0
+                while (events < 200 || pongs < 50) {
+                    if (next(ws).get("event").asString() == "pusher:pong") { pongs += 1 } else { events += 1 }
+                }
+                pinger.join()
+                got.add(events)
+                ws.close()
+            }))
+        }
+        let until = Time.monotonicMs() + 10000
+        while (ready.get() < 4 && Time.monotonicMs() < until) { Time.sleepMs(5) }
+        assertEq(ready.get(), 4)
+        let senders = new Array<Thread>()
+        for (n in 0..4) { senders.push(Thread.spawn(fn() { for (i in 0..50) { s.trigger("app-id", ["orders"], "Tick", "{\"n\":${i}}") } })) }
+        for (t in senders) { t.join() }
+        for (t in threads) { assertEq(t.joinResult(), "") }
+        assertEq(got.get(), 800)
+    } finally { s.stop() }
+}
+
 test "an unknown app key is refused" {
     let s = server()
     let ws = WebSocket.connect("ws://127.0.0.1:${s.port()}/app/nope?protocol=7", 5000)

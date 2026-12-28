@@ -6,6 +6,13 @@ compiler versions it builds with.
 
 ## Unreleased
 
+Needs grav 1.24.0 or later.
+
+- **TLS without a proxy:** `serveTls(host, port, tls)` and `startTls(...)` serve
+  `wss://` and the HTTP API over `https://`. `sockets:serve` does so when `sockets.tls_cert` and
+  `sockets.tls_key` (`SOCKETS_TLS_CERT`, `SOCKETS_TLS_KEY`) name PEM files.
+- `new SocketsConfig(shop, admin)`: the apps written out. The array form stays.
+
 ## 0.2.4 (2026-12-15)
 
 - Dependencies moved to their new releases: apogee-package 0.1.4.
