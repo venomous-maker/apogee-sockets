@@ -3,7 +3,7 @@
 // Echo, and the app sends events through its HTTP API (apogee-broadcast's
 // SocketsBroadcaster, or any Pusher server library).
 //
-//   let server = new SocketsServer(new SocketsConfig([new SocketsApp("app-id", "app-key", "app-secret")]))
+//   let server = new SocketsServer(new SocketsConfig(new SocketsApp("app-id", "app-key", "app-secret")))
 //   server.serve("0.0.0.0", 6001)            // ws://host:6001/app/app-key, POST /apps/app-id/events
 //
 // Channels: public ("orders"), private ("private-orders.7": the app signs each
@@ -38,6 +38,8 @@ namespace apogee {
         // Origins (scheme://host[:port]) browsers may connect from; empty for any.
         public allowedOrigins: Array<string> = new Array<string>()
         constructor(apps: Array<SocketsApp>) { self.apps = apps; }
+        // Written out: new SocketsConfig(shop, admin).
+        constructor(...apps: SocketsApp) { self.apps = new Array<SocketsApp>(); for (a in apps) { self.apps.push(a); } }
         // One app from SOCKETS_APP_ID, SOCKETS_APP_KEY and SOCKETS_APP_SECRET (and
         // SOCKETS_ALLOWED_ORIGINS, comma-separated, when set).
         static fn fromEnv() -> SocketsConfig {
@@ -153,6 +155,10 @@ namespace apogee {
         fn serve(host: string, port: int) { self.http.listen(host, port); }
         // Serves in the background; returns once listening.
         fn start(host: string, port: int) -> SocketsServer { self.http.start(host, port); return self; }
+        // The same over TLS (wss:// and https://): no proxy needed in front.
+        //   server.serveTls("0.0.0.0", 6001, TlsContext.server("cert.pem", "key.pem"))
+        fn serveTls(host: string, port: int, tls: TlsContext) { self.http.listenTls(host, port, tls); }
+        fn startTls(host: string, port: int, tls: TlsContext) -> SocketsServer { self.http.startTls(host, port, tls); return self; }
         fn port() -> int { return self.http.port(); }
         fn stop() { self.http.stop(); }
 

@@ -2,6 +2,7 @@
 // (apogee-package): sockets:serve, the WebSockets (Pusher protocol) server for
 // broadcasting, with the app's broadcasting credentials.
 import "std"
+import "std/net"
 import { Config, Env } from "apogee-config"
 import { ApogeePackage } from "apogee-package"
 import { ConsoleCommand } from "apogee-console"
@@ -13,7 +14,8 @@ namespace apogee {
         constructor() {}
         fn name() -> string { return "sockets"; }
         fn defaults() -> HashMap<string, any> {
-            return {"sockets.host": Env.get("SOCKETS_HOST", "0.0.0.0"), "sockets.port": Env.getInt("SOCKETS_PORT", 6001)};
+            return {"sockets.host": Env.get("SOCKETS_HOST", "0.0.0.0"), "sockets.port": Env.getInt("SOCKETS_PORT", 6001),
+                    "sockets.tls_cert": Env.get("SOCKETS_TLS_CERT", ""), "sockets.tls_key": Env.get("SOCKETS_TLS_KEY", "")};
         }
         fn commands() -> Array<any> { return [new SocketsServeCommand() as any]; }
     }
@@ -26,9 +28,13 @@ namespace apogee {
             let s = "broadcasting.connections.sockets.";
             let host = self.option("host") != "" ? self.option("host") : Config.getString("sockets.host", "0.0.0.0");
             let port = self.option("port") != "" ? self.optionInt("port") as int : Config.getInt("sockets.port", 6001) as int;
-            let apps: Array<SocketsApp> = [new SocketsApp(Config.getString(s + "app_id", "apogee"), Config.getString(s + "key", "apogee-key"), Config.getString(s + "secret"))];
-            self.output.infoBlock("Sockets running on [ws://" + (host == "0.0.0.0" ? "127.0.0.1" : host) + ":${port}]. Press Ctrl+C to stop.");
-            new SocketsServer(new SocketsConfig(apps)).serve(host, port);
+            let app = new SocketsApp(Config.getString(s + "app_id", "apogee"), Config.getString(s + "key", "apogee-key"), Config.getString(s + "secret"));
+            let cert = Config.getString("sockets.tls_cert", "");
+            let key = Config.getString("sockets.tls_key", "");
+            if ((cert == "") != (key == "")) { self.output.error("TLS needs both sockets.tls_cert and sockets.tls_key."); return 1; }
+            self.output.infoBlock("Sockets running on [" + (cert != "" ? "wss" : "ws") + "://" + (host == "0.0.0.0" ? "127.0.0.1" : host) + ":${port}]. Press Ctrl+C to stop.");
+            let server = new SocketsServer(new SocketsConfig(app));
+            if (cert != "") { server.serveTls(host, port, TlsContext.server(cert, key)); } else { server.serve(host, port); }
             return 0;
         }
     }
