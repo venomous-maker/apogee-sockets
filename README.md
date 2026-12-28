@@ -13,7 +13,7 @@ import "apogee-sockets"
 use apogee.*
 
 fn main() {
-    let server = new SocketsServer(SocketsConfig.fromEnv())   // or new SocketsConfig([new SocketsApp(id, key, secret)])
+    let server = new SocketsServer(SocketsConfig.fromEnv())   // or new SocketsConfig(new SocketsApp(id, key, secret))
     server.serve("0.0.0.0", 6001)
 }
 ```
@@ -37,6 +37,7 @@ the app is created. `sockets:serve` runs the server with the app's broadcasting 
 |---|---|
 | `sockets.host` | `SOCKETS_HOST`, `0.0.0.0` |
 | `sockets.port` | `SOCKETS_PORT`, 6001 |
+| `sockets.tls_cert`, `sockets.tls_key` | `SOCKETS_TLS_CERT`, `SOCKETS_TLS_KEY`: PEM files; with both, `sockets:serve` speaks `wss://` |
 
 Your own configuration wins over these defaults.
 
@@ -75,15 +76,18 @@ does what `POST .../events` does.
 ## Configuration
 
 `SocketsApp(id, key, secret)` with `maxConnections` (0: no limit) and
-`clientEvents`; `SocketsConfig(apps)` with `activityTimeout` (seconds, told to
+`clientEvents`; `SocketsConfig(app, ...)` (or an array) with `activityTimeout` (seconds, told to
 clients), `maxMessageBytes` and `allowedOrigins` (empty: any).
 `SocketsConfig.fromEnv()` reads `SOCKETS_APP_ID`, `SOCKETS_APP_KEY`,
 `SOCKETS_APP_SECRET` and `SOCKETS_ALLOWED_ORIGINS`.
 
 Each connection has its own thread (the standard library's WebSocket server);
 channels are shared under one lock, and messages are sent outside it. For TLS,
-put it behind a proxy that terminates TLS, or serve it with the standard
-library's `HttpServer.listenTls`.
+put it behind a proxy that terminates TLS, or serve it so itself:
+
+```typescript
+server.serveTls("0.0.0.0", 6001, TlsContext.server("cert.pem", "key.pem"))   // wss:// and https://; startTls in the background
+```
 
 ## Tests
 
